@@ -13,6 +13,8 @@
   <title>혈압스캔 — AI 혈압 기록 &amp; A4 리포트</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --tds-outer-bg: #E9ECEF;
@@ -241,6 +243,7 @@
 
     .report-sheet-modal {
       max-width: 820px;
+      overflow-x: hidden;
     }
 
     .grab-handle {
@@ -344,30 +347,42 @@
 
     /* A4 Report Preview & Print — 혈압일지 clinical navy layout */
     .a4-paper {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
       background: #FFFFFF;
       color: #111827;
       border: 1px solid #DCE3EC;
       border-radius: 12px;
-      padding: 22px 24px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
+    @media (min-width: 540px) {
+      .a4-paper {
+        padding: 22px 24px;
+        gap: 14px;
+      }
+    }
+
     .bp-log-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 16px;
+      gap: 8px 16px;
       padding-bottom: 10px;
       border-bottom: 2px solid #1E3A5F;
     }
 
     .bp-log-title {
       margin: 0;
-      font-size: 26px;
+      font-size: clamp(20px, 5vw, 26px);
       font-weight: 800;
       color: #1E3A5F;
       letter-spacing: -0.02em;
@@ -376,10 +391,22 @@
 
     .bp-log-meta {
       text-align: right;
-      font-size: 11px;
+      font-size: clamp(9.5px, 2.5vw, 11px);
       color: #334155;
-      line-height: 1.55;
+      line-height: 1.45;
       font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+    }
+
+    @media (max-width: 479px) {
+      .bp-log-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .bp-log-meta {
+        text-align: left;
+      }
     }
 
     .bp-log-meta strong {
@@ -389,7 +416,7 @@
 
     .bp-log-section-title {
       margin: 0 0 6px 0;
-      font-size: 12.5px;
+      font-size: clamp(11px, 3vw, 12.5px);
       font-weight: 800;
       color: #1E3A5F;
       letter-spacing: -0.01em;
@@ -397,17 +424,26 @@
 
     .bp-summary-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 11.5px;
+      font-size: clamp(9.5px, 2.6vw, 11.5px);
       font-variant-numeric: tabular-nums;
     }
 
     .bp-summary-table th,
     .bp-summary-table td {
       border: 1px solid #CBD5E1;
-      padding: 6.5px 10px;
+      padding: 5px 4px;
       text-align: center;
       vertical-align: middle;
+      word-break: keep-all;
+    }
+
+    @media (min-width: 540px) {
+      .bp-summary-table th,
+      .bp-summary-table td {
+        padding: 6.5px 10px;
+      }
     }
 
     .bp-summary-table thead th {
@@ -420,7 +456,8 @@
       text-align: left;
       font-weight: 600;
       color: #1E293B;
-      width: 28%;
+      width: 31%;
+      padding-left: 6px;
     }
 
     .bp-summary-table tbody td strong {
@@ -430,26 +467,36 @@
 
     .bp-daily-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 10.5px;
+      font-size: clamp(8.5px, 2.35vw, 10.5px);
       font-variant-numeric: tabular-nums;
     }
 
     .bp-daily-table th,
     .bp-daily-table td {
       border: 1px solid #CBD5E1;
-      padding: 4.5px 6px;
+      padding: 4px 2px;
       text-align: center;
       vertical-align: middle;
-      line-height: 1.25;
+      line-height: 1.22;
+      overflow: hidden;
+      text-overflow: clip;
+    }
+
+    @media (min-width: 540px) {
+      .bp-daily-table th,
+      .bp-daily-table td {
+        padding: 4.5px 6px;
+      }
     }
 
     .bp-daily-table thead tr.row-main th {
       background: #1E3A5F !important;
       color: #FFFFFF !important;
       font-weight: 700;
-      font-size: 11px;
-      padding: 6px 6px;
+      font-size: clamp(9px, 2.4vw, 11px);
+      padding: 5px 2px;
       border-color: #345276;
     }
 
@@ -457,9 +504,10 @@
       background: #CFDCEA !important;
       color: #1E3A5F !important;
       font-weight: 700;
-      font-size: 10px;
-      padding: 5px 5px;
+      font-size: clamp(8px, 2.15vw, 10px);
+      padding: 4px 1.5px;
       border-color: #B4C6D9;
+      word-break: keep-all;
     }
 
     .bp-daily-table tbody tr:nth-child(even) td {
@@ -470,30 +518,109 @@
       background: #FFFFFF !important;
     }
 
+    /* Exact 100% column sum: 12 + (13 + 21.5 + 9.5) + (13 + 21.5 + 9.5) = 100% */
     .bp-daily-table .col-date {
-      width: 10.5%;
+      width: 12%;
       font-weight: 700;
       color: #1E293B;
       white-space: nowrap;
     }
 
     .bp-daily-table .col-time {
-      width: 12.5%;
+      width: 13%;
       color: #475569;
       white-space: nowrap;
     }
 
     .bp-daily-table .col-bp {
-      width: 21%;
+      width: 21.5%;
       font-weight: 700;
       color: #0F172A;
       white-space: nowrap;
     }
 
     .bp-daily-table .col-pulse {
-      width: 11.25%;
+      width: 9.5%;
       color: #334155;
       white-space: nowrap;
+    }
+
+    /* Force crisp desktop A4 proportions during offscreen html2canvas capture */
+    .a4-paper.pdf-export-mode {
+      width: 794px !important;
+      max-width: 794px !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 24px 28px !important;
+      gap: 14px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-log-header {
+      flex-direction: row !important;
+      align-items: flex-end !important;
+      justify-content: space-between !important;
+    }
+    .a4-paper.pdf-export-mode .bp-log-title {
+      font-size: 26px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-log-meta {
+      text-align: right !important;
+      font-size: 11px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-log-section-title {
+      font-size: 12.5px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-summary-table {
+      font-size: 11.5px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-summary-table th,
+    .a4-paper.pdf-export-mode .bp-summary-table td {
+      padding: 6.5px 10px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-daily-table {
+      font-size: 10.5px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-daily-table thead tr.row-main th {
+      font-size: 11px !important;
+      padding: 6px 6px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-daily-table thead tr.row-sub th {
+      font-size: 10px !important;
+      padding: 5px 4px !important;
+    }
+    .a4-paper.pdf-export-mode .bp-daily-table td {
+      padding: 4.5px 5px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 {
+      gap: 9px !important;
+      padding: 16px 24px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-log-title {
+      font-size: 22px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-log-meta {
+      font-size: 10px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-summary-table {
+      font-size: 10.5px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-summary-table th,
+    .a4-paper.pdf-export-mode.compact-30 .bp-summary-table td {
+      padding: 4px 8px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-daily-table {
+      font-size: 9.5px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-daily-table thead tr.row-main th {
+      font-size: 10px !important;
+      padding: 4.5px 4px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-daily-table thead tr.row-sub th {
+      font-size: 9px !important;
+      padding: 3.5px 4px !important;
+    }
+    .a4-paper.pdf-export-mode.compact-30 .bp-daily-table td {
+      padding: 2.8px 4px !important;
+      line-height: 1.2 !important;
     }
 
     .bp-daily-table .slot-divider {
@@ -1098,14 +1225,24 @@
           <input id="reportEndDate" type="date" aria-label="종료일" class="tds-input py-2 text-[13px] tabular-nums" />
         </div>
 
-        <div class="flex items-center justify-end">
-          <button id="printReportBtn" type="button" class="pressable inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#F04452] text-white text-[14.5px] font-bold hover:bg-[#E0313E] transition">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="flex items-center justify-end gap-2">
+          <button id="printReportBtn" type="button" class="pressable inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-[#F2F4F6] text-[#333D4B] text-[14px] font-bold hover:bg-[#E5E8EB] transition">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="6 9 6 2 18 2 18 9"/>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
               <rect x="6" y="14" width="12" height="8"/>
             </svg>
-            인쇄 / PDF 저장
+            인쇄
+          </button>
+          <button id="savePdfBtn" type="button" class="pressable inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#F04452] text-white text-[14.5px] font-bold hover:bg-[#E0313E] disabled:opacity-75 disabled:cursor-wait transition">
+            <span id="savePdfIcon" class="flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </span>
+            <span id="savePdfLabel">PDF 저장</span>
           </button>
         </div>
       </div>
@@ -2008,7 +2145,7 @@
           return new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
         });
         const times = sorted.map(function (r) { return r.displayTime || formatTimeHHMM(new Date(r.timestamp)); }).join('<br/>');
-        const bps = sorted.map(function (r) { return r.systolic + ' / ' + r.diastolic; }).join('<br/>');
+        const bps = sorted.map(function (r) { return r.systolic + '/' + r.diastolic; }).join('<br/>');
         const pulses = sorted.map(function (r) { return r.pulse != null ? String(r.pulse) : '-'; }).join('<br/>');
         return (
           '<td class="col-time' + divCls + '">' + times + '</td>' +
@@ -2024,8 +2161,7 @@
         const endDateEnd = new Date(range.endDate.getFullYear(), range.endDate.getMonth(), range.endDate.getDate(), 23, 59, 59, 999);
         const endMs = endDateEnd.getTime();
 
-        const dayCount = Math.round((range.endDate.getTime() - range.startDate.getTime()) / (24 * 60 * 60 * 1000)) + 1;
-        container.classList.toggle('compact-30', dayCount > 22);
+
         const startMD = formatMonthDay(range.startDate);
         const endMD = formatMonthDay(range.endDate);
         const periodLabel = startMD + ' – ' + endMD;
@@ -2062,27 +2198,32 @@
           }
         });
 
-        // Build one row per calendar day across selected range
+        // Only render calendar days that actually have at least one reading (no empty placeholder rows)
+        const activeDateKeys = Object.keys(dayMap).sort();
+        const renderedDayCount = activeDateKeys.length;
+        container.classList.toggle('compact-30', renderedDayCount > 22);
+
         let dailyRowsHtml = '';
-        const cursor = new Date(range.startDate);
-        let rowIdx = 0;
         const maxRows = 62;
-        while (cursor.getTime() <= range.endDate.getTime() && rowIdx < maxRows) {
-          const key = toLocalDateKey(cursor);
-          const md = formatMonthDay(cursor);
-          const bucket = dayMap[key] || { day: [], night: [] };
+        const visibleKeys = activeDateKeys.slice(0, maxRows);
+        visibleKeys.forEach(function (key) {
+          const bucket = dayMap[key];
+          const parts = key.split('-');
+          const md = parts[1] + '/' + parts[2];
           dailyRowsHtml +=
             '<tr>' +
               '<td class="col-date">' + escapeHtml(md) + '</td>' +
               renderSlotCells(bucket.day, false) +
               renderSlotCells(bucket.night, true) +
             '</tr>';
-          cursor.setDate(cursor.getDate() + 1);
-          rowIdx += 1;
+        });
+
+        if (!dailyRowsHtml) {
+          dailyRowsHtml = '<tr><td colspan="7" class="empty-cell" style="padding:14px 6px;">선택한 기간에 저장된 혈압 기록이 없습니다.</td></tr>';
         }
 
-        const truncatedNote = dayCount > maxRows
-          ? '<p class="bp-log-footnote">※ 한 장 인쇄를 위해 시작일 기준 최대 ' + maxRows + '일만 표에 표시됩니다 (통계는 전체 ' + filtered.length + '회 반영).</p>'
+        const truncatedNote = renderedDayCount > maxRows
+          ? '<p class="bp-log-footnote">※ 한 장 인쇄를 위해 최대 ' + maxRows + '일만 표에 표시됩니다 (통계는 전체 ' + filtered.length + '회 반영).</p>'
           : '';
 
         const nightFootnoteHtml = nightNotes.length
@@ -2093,7 +2234,7 @@
           '<div class="bp-log-header print-break-avoid">' +
             '<h3 class="bp-log-title">혈압일지</h3>' +
             '<div class="bp-log-meta">' +
-              '<div><strong>측정 기간</strong> ' + escapeHtml(periodLabel) + ' (' + dayCount + '일)</div>' +
+              '<div><strong>측정 기간</strong> ' + escapeHtml(periodLabel) + ' (기록 ' + renderedDayCount + '일)</div>' +
               '<div><strong>총 측정 횟수</strong> ' + filtered.length + '회 · 단위: 혈압(mmHg), 맥박(회/분)</div>' +
             '</div>' +
           '</div>' +
@@ -2121,10 +2262,10 @@
                 '</tr>' +
                 '<tr class="row-sub">' +
                   '<th class="col-time">시간</th>' +
-                  '<th class="col-bp">혈압 (수축/이완)</th>' +
+                  '<th class="col-bp">혈압</th>' +
                   '<th class="col-pulse">맥박</th>' +
                   '<th class="col-time slot-divider">시간</th>' +
-                  '<th class="col-bp">혈압 (수축/이완)</th>' +
+                  '<th class="col-bp">혈압</th>' +
                   '<th class="col-pulse">맥박</th>' +
                 '</tr>' +
               '</thead>' +
@@ -2331,6 +2472,127 @@
         showToast(count + '건의 혈압 기록을 가져왔어요.', 'success');
       }
 
+      let isGeneratingPdf = false;
+
+      function setPdfBtnLoading(loading) {
+        isGeneratingPdf = loading;
+        const btn = document.getElementById('savePdfBtn');
+        const icon = document.getElementById('savePdfIcon');
+        const label = document.getElementById('savePdfLabel');
+        btn.disabled = loading;
+        if (loading) {
+          icon.innerHTML = '<span class="spinner" style="width:15px;height:15px;border-width:2px;"></span>';
+          label.textContent = 'PDF 생성 중…';
+        } else {
+          icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+          label.textContent = 'PDF 저장';
+        }
+      }
+
+      async function saveReportAsPdf() {
+        if (isGeneratingPdf) return;
+        if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF 생성 도구를 불러오지 못했어요. 네트워크를 확인하거나 인쇄를 이용해 주세요.', 'error');
+          return;
+        }
+
+        setPdfBtnLoading(true);
+        let wrapper = null;
+        try {
+          renderReport();
+          const source = document.getElementById('a4ReportContent');
+          const range = resolveReportRange();
+          const startSlug = formatMonthDay(range.startDate).replace('/', '-');
+          const endSlug = formatMonthDay(range.endDate).replace('/', '-');
+          const filename = '혈압일지_' + startSlug + '_' + endSlug + '.pdf';
+
+          // Offscreen crisp A4-width clone (794px) independent of phone viewport width
+          wrapper = document.createElement('div');
+          wrapper.style.position = 'fixed';
+          wrapper.style.left = '-9999px';
+          wrapper.style.top = '0';
+          wrapper.style.width = '794px';
+          wrapper.style.background = '#FFFFFF';
+          wrapper.style.zIndex = '-1';
+          wrapper.style.pointerEvents = 'none';
+
+          const clone = source.cloneNode(true);
+          clone.id = 'a4PdfClone';
+          clone.classList.add('pdf-export-mode');
+          wrapper.appendChild(clone);
+          document.body.appendChild(wrapper);
+
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready.catch(function () {});
+          }
+          await new Promise(function (resolve) { setTimeout(resolve, 60); });
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            backgroundColor: '#FFFFFF',
+            useCORS: true,
+            logging: false,
+            windowWidth: 794
+          });
+
+          const imgData = canvas.toDataURL('image/png');
+          const jsPDF = window.jspdf.jsPDF;
+          const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const pageW = 210;
+          const pageH = 297;
+          const marginX = 8;
+          const marginY = 8;
+          const maxW = pageW - marginX * 2;   // 194mm
+          const maxH = pageH - marginY * 2;   // 281mm
+
+          const imgRatio = canvas.width / canvas.height;
+          let drawW = maxW;
+          let drawH = drawW / imgRatio;
+          if (drawH > maxH) {
+            drawH = maxH;
+            drawW = drawH * imgRatio;
+          }
+          const offsetX = (pageW - drawW) / 2;
+          const offsetY = marginY;
+
+          pdf.addImage(imgData, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+
+          const pdfBlob = pdf.output('blob');
+          const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+          // Prefer native iOS Share Sheet inside standalone Home Screen web apps
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            try {
+              await navigator.share({
+                files: [pdfFile],
+                title: filename
+              });
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') {
+                return; // user dismissed share sheet
+              }
+              // otherwise fall through to direct save
+            }
+          }
+
+          pdf.save(filename);
+          showToast('PDF 파일을 저장했어요.', 'success');
+        } catch (err) {
+          showToast('PDF 생성 중 오류가 발생했어요. 다시 시도해 주세요.', 'error');
+        } finally {
+          if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+          }
+          setPdfBtnLoading(false);
+        }
+      }
+
       function openReportModal() {
         syncReportDateInputsFromRange();
         renderReport();
@@ -2430,6 +2692,7 @@
         // Report modal
         document.getElementById('openReportBtn').addEventListener('click', openReportModal);
         document.getElementById('closeReportBtn').addEventListener('click', closeReportModal);
+        document.getElementById('savePdfBtn').addEventListener('click', saveReportAsPdf);
         document.getElementById('printReportBtn').addEventListener('click', function () {
           renderReport();
           window.print();
