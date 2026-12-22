@@ -389,6 +389,31 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    .tds-seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: #F2F4F6;
+    }
+    .tds-seg-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #4E5968;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tds-seg-btn.active {
+      background: #FFFFFF;
+      color: #191F28;
+      box-shadow: 0 1px 4px rgba(25, 31, 40, 0.08);
+    }
+
     /* History grouped row divider */
     .tds-list-row {
       padding: 14px 4px;
@@ -938,9 +963,9 @@
             </svg>
             리포트
           </button>
-          <button id="openSettingsBtn" type="button" class="pressable inline-flex items-center gap-1.5 px-3 h-9 rounded-full bg-white/85 text-[#333D4B] text-[13px] font-semibold hover:bg-white transition" aria-label="AI 설정">
+          <button id="openSettingsBtn" type="button" class="pressable inline-flex items-center gap-1.5 px-3 h-9 rounded-full bg-white/85 text-[#333D4B] text-[13px] font-semibold hover:bg-white transition" aria-label="설정">
             <span id="apiKeyStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#E08B00] flex-shrink-0"></span>
-            AI 설정
+            설정
           </button>
         </div>
       </div>
@@ -1185,62 +1210,135 @@
     <span id="scanFabLabel">혈압 스캔</span>
   </button>
 
-  <!-- Bottom Sheet: AI Settings -->
+  <!-- Bottom Sheet: Settings (AI 인식 | 구글 시트 백업) -->
   <div id="settingsModal" class="hidden modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-sheet space-y-5">
+    <div class="modal-sheet space-y-4">
       <div class="grab-handle"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h2 id="settingsModalTitle" class="text-[19px] font-bold text-[#191F28]">AI 설정</h2>
-          <p class="text-[12.5px] text-[#8B95A1] mt-0.5">Gemini Vision으로 혈압계 화면을 읽어요.</p>
+          <h2 id="settingsModalTitle" class="text-[19px] font-bold text-[#191F28]">설정</h2>
+          <p class="text-[12.5px] text-[#8B95A1] mt-0.5">AI 인식 및 구글 시트 자동 백업을 관리해요.</p>
         </div>
         <button id="closeSettingsBtn" type="button" class="pressable w-9 h-9 rounded-full bg-[#F2F4F6] flex items-center justify-center text-[#4E5968]" aria-label="닫기">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <label for="apiKeyInput" class="text-[13.5px] font-bold text-[#191F28]">Gemini API 키</label>
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[12.5px] font-semibold text-[#F04452] hover:underline">키 발급받기 ↗</a>
+      <div class="tds-seg" role="tablist" aria-label="설정 탭">
+        <button id="tabAiBtn" type="button" role="tab" aria-selected="true" class="tds-seg-btn active">AI 인식</button>
+        <button id="tabSheetBtn" type="button" role="tab" aria-selected="false" class="tds-seg-btn">구글 시트 백업</button>
+      </div>
+
+      <!-- Tab 1: AI Settings -->
+      <div id="settingsTabAi" class="space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="apiKeyInput" class="text-[13.5px] font-bold text-[#191F28]">Gemini API 키</label>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[12.5px] font-semibold text-[#F04452] hover:underline">키 발급받기 ↗</a>
+          </div>
+          <div class="relative flex items-center">
+            <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza... 키를 입력하세요" class="tds-input pr-16 font-mono text-[14px]" />
+            <button id="toggleApiKeyVisBtn" type="button" class="pressable absolute right-2 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold text-[#4E5968] hover:bg-black/5">
+              보기
+            </button>
+          </div>
+          <p class="text-[11.5px] text-[#8B95A1] leading-relaxed">
+            API 키는 외부 서버에 저장되지 않고 이 브라우저에만 보관됩니다.
+          </p>
         </div>
-        <div class="relative flex items-center">
-          <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza... 키를 입력하세요" class="tds-input pr-16 font-mono text-[14px]" />
-          <button id="toggleApiKeyVisBtn" type="button" class="pressable absolute right-2 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold text-[#4E5968] hover:bg-black/5">
-            보기
+
+        <div class="space-y-2.5">
+          <label class="block text-[13.5px] font-bold text-[#191F28]">Gemini 모델</label>
+          <div class="flex flex-wrap gap-1.5" id="modelPresetButtons">
+            <button type="button" data-model="gemini-3.5-flash-lite" class="tag-btn">gemini-3.5-flash-lite</button>
+            <button type="button" data-model="gemini-helium" class="tag-btn">gemini-helium</button>
+            <button type="button" data-model="gemini-3.8-flash" class="tag-btn">gemini-3.8-flash</button>
+          </div>
+          <input id="customModelInput" type="text" placeholder="직접 입력 (기본: gemini-3.5-flash-lite)" class="tds-input text-[13.5px] font-mono" />
+          <p class="text-[11.5px] text-[#8B95A1]">404 응답 시 사용 가능한 Vision 모델을 자동으로 찾아 재시도합니다.</p>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#F2F4F6] cursor-pointer">
+          <div>
+            <p class="text-[14px] font-bold text-[#191F28]">인식 즉시 자동 저장</p>
+            <p class="text-[12px] text-[#8B95A1] mt-0.5">켜면 확인 단계 없이 바로 기록에 추가돼요.</p>
+          </div>
+          <input id="autoSaveToggle" type="checkbox" class="w-5 h-5 accent-[#F04452] cursor-pointer flex-shrink-0" />
+        </label>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="clearApiKeyBtn" type="button" class="pressable px-5 py-3.5 rounded-2xl bg-[#FFF0F1] text-[#F04452] text-[14.5px] font-bold hover:bg-[#FFE4E6] transition">
+            키 삭제
+          </button>
+          <button id="saveSettingsBtn" type="button" class="pressable flex-1 py-3.5 rounded-2xl bg-[#F04452] text-white text-[15px] font-bold hover:bg-[#E0313E] transition">
+            저장하기
           </button>
         </div>
-        <p class="text-[11.5px] text-[#8B95A1] leading-relaxed">
-          API 키는 외부 서버에 저장되지 않고 이 브라우저에만 보관됩니다.
-        </p>
       </div>
 
-      <div class="space-y-2.5">
-        <label class="block text-[13.5px] font-bold text-[#191F28]">Gemini 모델</label>
-        <div class="flex flex-wrap gap-1.5" id="modelPresetButtons">
-          <button type="button" data-model="gemini-3.5-flash-lite" class="tag-btn">gemini-3.5-flash-lite</button>
-          <button type="button" data-model="gemini-helium" class="tag-btn">gemini-helium</button>
-          <button type="button" data-model="gemini-3.8-flash" class="tag-btn">gemini-3.8-flash</button>
+      <!-- Tab 2: Google Sheets Auto Backup -->
+      <div id="settingsTabSheet" class="hidden space-y-3.5">
+        <div class="space-y-2">
+          <label for="sheetWebhookInput" class="block text-[13.5px] font-bold text-[#191F28]">Apps Script 웹 앱 URL</label>
+          <input id="sheetWebhookInput" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" class="tds-input font-mono text-[13px]" />
+          <p class="text-[11.5px] text-[#8B95A1] leading-relaxed">
+            URL은 이 브라우저의 <code class="bg-[#F2F4F6] px-1 rounded text-[11px]">localStorage</code>에만 저장되며 코드에 포함되지 않습니다.
+          </p>
         </div>
-        <input id="customModelInput" type="text" placeholder="직접 입력 (기본: gemini-3.5-flash-lite)" class="tds-input text-[13.5px] font-mono" />
-        <p class="text-[11.5px] text-[#8B95A1]">404 응답 시 사용 가능한 Vision 모델을 자동으로 찾아 재시도합니다.</p>
-      </div>
 
-      <label class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#F2F4F6] cursor-pointer">
-        <div>
-          <p class="text-[14px] font-bold text-[#191F28]">인식 즉시 자동 저장</p>
-          <p class="text-[12px] text-[#8B95A1] mt-0.5">켜면 확인 단계 없이 바로 기록에 추가돼요.</p>
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F2F4F6] cursor-pointer">
+          <div>
+            <p class="text-[14px] font-bold text-[#191F28]">저장 시 자동 백업</p>
+            <p class="text-[11.5px] text-[#8B95A1] mt-0.5">기록 추가·수정·일괄 입력·삭제 시 자동 전송해요.</p>
+          </div>
+          <input id="sheetAutoBackupToggle" type="checkbox" class="w-5 h-5 accent-[#F04452] cursor-pointer flex-shrink-0" />
+        </label>
+
+        <div id="sheetSyncStatus" class="rounded-2xl bg-[#F9FAFB] px-3.5 py-2.5 text-[12px] text-[#4E5968] leading-snug">
+          아직 연결된 구글 시트가 없습니다.
         </div>
-        <input id="autoSaveToggle" type="checkbox" class="w-5 h-5 accent-[#F04452] cursor-pointer flex-shrink-0" />
-      </label>
 
-      <div class="flex items-center gap-2.5 pt-1">
-        <button id="clearApiKeyBtn" type="button" class="pressable px-5 py-3.5 rounded-2xl bg-[#FFF0F1] text-[#F04452] text-[14.5px] font-bold hover:bg-[#FFE4E6] transition">
-          키 삭제
-        </button>
-        <button id="saveSettingsBtn" type="button" class="pressable flex-1 py-3.5 rounded-2xl bg-[#F04452] text-white text-[15px] font-bold hover:bg-[#E0313E] transition">
-          저장하기
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="sheetTestBtn" type="button" class="pressable py-3 rounded-2xl bg-[#F04452] text-white text-[13.5px] font-bold hover:bg-[#E0313E] transition">
+            저장 &amp; 연결 테스트
+          </button>
+          <button id="sheetSyncAllBtn" type="button" class="pressable py-3 rounded-2xl bg-[#FFF0F1] text-[#F04452] text-[13.5px] font-bold hover:bg-[#FFE4E6] transition">
+            전체 기록 시트 백업
+          </button>
+          <button id="sheetRestoreBtn" type="button" class="pressable py-3 rounded-2xl bg-[#F2F4F6] text-[#333D4B] text-[13.5px] font-bold hover:bg-[#E5E8EB] transition">
+            시트에서 복원
+          </button>
+          <button id="sheetClearUrlBtn" type="button" class="pressable py-3 rounded-2xl bg-[#F2F4F6] text-[#8B95A1] text-[13.5px] font-bold hover:bg-[#E5E8EB] transition">
+            URL 삭제
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-[#F2F4F6] p-3.5 space-y-2.5">
+          <div>
+            <p class="text-[13.5px] font-bold text-[#191F28]">전용 백업 시트 연동 요청</p>
+            <p class="text-[11.5px] text-[#8B95A1] mt-0.5">관리자에게 개인 백업 URL 발급을 메일로 요청해요.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="linkReqUidInput" type="text" autocomplete="off" spellcheck="false" placeholder="내 아이디 (예: hong123)" class="tds-input bg-white py-2.5 text-[13.5px]" />
+            <input id="linkReqAdminEmailInput" type="email" autocomplete="off" placeholder="관리자 이메일" class="tds-input bg-white py-2.5 text-[13.5px]" />
+          </div>
+          <button id="sendLinkReqMailBtn" type="button" class="pressable w-full py-2.5 rounded-xl bg-[#191F28] text-white text-[13px] font-bold hover:bg-[#333D4B] transition">
+            연동 요청 메일 보내기
+          </button>
+        </div>
+
+        <details class="rounded-2xl bg-[#F2F4F6] p-3.5 text-[12px] text-[#4E5968]">
+          <summary class="font-bold text-[#191F28] cursor-pointer select-none">구글 시트 연결 방법 (1분 설정)</summary>
+          <ol class="mt-2.5 space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>Google Drive에서 새 <strong>구글 스프레드시트</strong>를 만듭니다.</li>
+            <li>상단 메뉴 <strong>확장 프로그램 → Apps Script</strong>를 열고 아래 복사한 코드를 붙여넣습니다.</li>
+            <li>우측 상단 <strong>배포 → 새 배포 → 웹 앱</strong> 선택, 실행 사용자 <strong>나</strong>, 액세스 <strong>모든 사용자</strong>로 배포합니다.</li>
+            <li>발급된 <strong>웹 앱 URL</strong>(<code class="text-[11px]">/exec</code>)을 위 입력란에 붙여넣고 <strong>저장 &amp; 연결 테스트</strong>를 누릅니다.</li>
+          </ol>
+          <button id="copyAppsScriptBtn" type="button" class="pressable mt-3 w-full py-2.5 rounded-xl bg-white text-[#191F28] text-[12.5px] font-bold shadow-sm hover:bg-slate-50 transition">
+            Apps Script 코드 복사
+          </button>
+        </details>
       </div>
     </div>
   </div>
@@ -1419,8 +1517,117 @@
         records: 'hyeolap_records_v1',
         apiKey: 'hyeolap_gemini_api_key',
         model: 'hyeolap_gemini_model',
-        autoSave: 'hyeolap_auto_save_on_scan'
+        autoSave: 'hyeolap_auto_save_on_scan',
+        sheetUrl: 'hyeolap_sheet_webhook_url',
+        sheetAuto: 'hyeolap_sheet_auto_backup',
+        sheetLastSync: 'hyeolap_sheet_last_sync',
+        adminEmail: 'hyeolap_admin_email'
       };
+
+      const APPS_SCRIPT_CODE = [
+        "const SHEET_NAME = '혈압기록';",
+        "const HEADERS = ['id', 'recordedAt', 'displayTime', 'systolic', 'diastolic', 'pulse', 'tag', 'memo', 'source', 'updatedAt'];",
+        "",
+        "function getSheet_() {",
+        "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+        "  let sh = ss.getSheetByName(SHEET_NAME);",
+        "  if (!sh) {",
+        "    sh = ss.insertSheet(SHEET_NAME);",
+        "    sh.appendRow(HEADERS);",
+        "  } else if (sh.getLastRow() === 0) {",
+        "    sh.appendRow(HEADERS);",
+        "  }",
+        "  return sh;",
+        "}",
+        "",
+        "function jsonOut_(obj) {",
+        "  return ContentService.createTextOutput(JSON.stringify(obj))",
+        "    .setMimeType(ContentService.MimeType.JSON);",
+        "}",
+        "",
+        "function doGet(e) {",
+        "  const action = (e && e.parameter && e.parameter.action) || '';",
+        "  if (action === 'list') {",
+        "    const sh = getSheet_();",
+        "    const rows = sh.getDataRange().getValues();",
+        "    const records = [];",
+        "    for (let i = 1; i < rows.length; i++) {",
+        "      const r = rows[i];",
+        "      if (!r[0]) continue;",
+        "      const obj = {",
+        "        id: String(r[0]),",
+        "        timestamp: String(r[1] || ''),",
+        "        systolic: Number(r[3]),",
+        "        diastolic: Number(r[4]),",
+        "        pulse: r[5] === '' || r[5] == null ? null : Number(r[5]),",
+        "        tag: String(r[6] || '기타'),",
+        "        memo: String(r[7] || ''),",
+        "        source: String(r[8] || 'sheet')",
+        "      };",
+        "      if (r[2]) obj.displayTime = String(r[2]);",
+        "      if (isFinite(obj.systolic) && isFinite(obj.diastolic) && obj.timestamp) {",
+        "        records.push(obj);",
+        "      }",
+        "    }",
+        "    return jsonOut_({ ok: true, records: records });",
+        "  }",
+        "  return jsonOut_({ ok: true, service: 'hyeolap-sheet-backup' });",
+        "}",
+        "",
+        "function doPost(e) {",
+        "  try {",
+        "    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');",
+        "    const action = body.action || '';",
+        "    if (action === 'ping') {",
+        "      getSheet_();",
+        "      return jsonOut_({ ok: true, service: 'hyeolap-sheet-backup' });",
+        "    }",
+        "    const sh = getSheet_();",
+        "    const values = sh.getDataRange().getValues();",
+        "    const idToRow = {};",
+        "    for (let i = 1; i < values.length; i++) {",
+        "      if (values[i][0]) idToRow[String(values[i][0])] = i + 1;",
+        "    }",
+        "    if (action === 'delete') {",
+        "      const rowNum = idToRow[String(body.id || '')];",
+        "      if (rowNum) sh.deleteRow(rowNum);",
+        "      return jsonOut_({ ok: true, deleted: Boolean(rowNum) });",
+        "    }",
+        "    if (action === 'upsert' || action === 'sync') {",
+        "      const list = Array.isArray(body.records) ? body.records : [];",
+        "      const nowIso = new Date().toISOString();",
+        "      let count = 0;",
+        "      list.forEach(function (rec) {",
+        "        if (!rec || !rec.id) return;",
+        "        const rowData = [",
+        "          String(rec.id),",
+        "          String(rec.timestamp || rec.recordedAt || nowIso),",
+        "          String(rec.displayTime || ''),",
+        "          Number(rec.systolic),",
+        "          Number(rec.diastolic),",
+        "          rec.pulse == null || rec.pulse === '' ? '' : Number(rec.pulse),",
+        "          String(rec.tag || '기타'),",
+        "          String(rec.memo || ''),",
+        "          String(rec.source || 'app'),",
+        "          nowIso",
+        "        ];",
+        "        const existingRow = idToRow[String(rec.id)];",
+        "        if (existingRow) {",
+        "          sh.getRange(existingRow, 1, 1, HEADERS.length).setValues([rowData]);",
+        "        } else {",
+        "          sh.appendRow(rowData);",
+        "          idToRow[String(rec.id)] = sh.getLastRow();",
+        "        }",
+        "        count += 1;",
+        "      });",
+        "      return jsonOut_({ ok: true, count: count });",
+        "    }",
+        "    return jsonOut_({ ok: false, error: 'Unknown action' });",
+        "  } catch (err) {",
+        "    return jsonOut_({ ok: false, error: String(err) });",
+        "  }",
+        "}"
+      ].join('\n');
 
       const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
       const MODEL_PRESETS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-3.8-flash'];
@@ -1870,6 +2077,7 @@
             saveRecords();
             renderAll();
             showToast(validation.systolic + '/' + validation.diastolic + ' mmHg 자동 저장 완료', 'success');
+            triggerAutoSheetBackup('upsert', { records: [newRecord] });
           } else {
             showConfirmCard(validation.systolic, validation.diastolic, validation.pulse, parsed.confidence || 'low', tag);
           }
@@ -1924,7 +2132,7 @@
           showToast(validation.error, 'error');
           return;
         }
-        records.unshift({
+        const newRec = {
           id: 'bp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           systolic: validation.systolic,
           diastolic: validation.diastolic,
@@ -1933,11 +2141,13 @@
           memo: document.getElementById('confirmMemo').value.trim(),
           timestamp: new Date().toISOString(),
           source: 'ai'
-        });
+        };
+        records.unshift(newRec);
         saveRecords();
         hideConfirmCard();
         renderAll();
         showToast('혈압 기록을 저장했어요.', 'success');
+        triggerAutoSheetBackup('upsert', { records: [newRec] });
       }
 
       // --- Rendering ---
@@ -2067,6 +2277,239 @@
       }
 
       // --- Modals ---
+      // --- Google Sheets Backup Helpers ---
+      function getSheetUrl() {
+        return safeGet(STORAGE_KEYS.sheetUrl, '').trim();
+      }
+
+      function getSheetAutoBackup() {
+        const stored = safeGet(STORAGE_KEYS.sheetAuto, null);
+        if (stored === null) return true; // default ON when URL is set
+        return stored === 'true';
+      }
+
+      function setSheetSyncStatus(text) {
+        safeSet(STORAGE_KEYS.sheetLastSync, text);
+        const el = document.getElementById('sheetSyncStatus');
+        if (el) el.textContent = text;
+      }
+
+      function refreshSheetStatusUI() {
+        const url = getSheetUrl();
+        const el = document.getElementById('sheetSyncStatus');
+        if (!el) return;
+        const last = safeGet(STORAGE_KEYS.sheetLastSync, '');
+        if (!url) {
+          el.textContent = '아직 연결된 구글 시트가 없습니다.';
+        } else if (last) {
+          el.textContent = last;
+        } else {
+          el.textContent = '구글 시트 URL이 저장되어 있습니다.';
+        }
+      }
+
+      function isValidWebhookUrl(url) {
+        return /^https:\/\/script\.google\.com\/macros\/s\//.test(url);
+      }
+
+      function extractWebhookAuth(url) {
+        try {
+          const parsed = new URL(url);
+          const uid = parsed.searchParams.get('uid');
+          const token = parsed.searchParams.get('token');
+          const extra = {};
+          if (uid) extra.uid = uid;
+          if (token) extra.token = token;
+          return extra;
+        } catch (e) {
+          return {};
+        }
+      }
+
+      async function postSheetAction(url, payload) {
+        const bodyObj = Object.assign({}, extractWebhookAuth(url), payload);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || '응답 오류');
+        return data;
+      }
+
+      function triggerAutoSheetBackup(action, payloadObj) {
+        const url = getSheetUrl();
+        if (!url || !getSheetAutoBackup()) return;
+        const body = Object.assign({ action: action }, payloadObj);
+        postSheetAction(url, body).then(function () {
+          const stamp = formatDisplayDateTime(new Date().toISOString());
+          setSheetSyncStatus('최근 자동 백업 성공 · ' + stamp);
+          showToast('시트 자동 백업 완료', 'success');
+        }).catch(function () {
+          const stamp = formatDisplayDateTime(new Date().toISOString());
+          setSheetSyncStatus('자동 백업 실패 · ' + stamp + ' (로컬에는 안전하게 저장됨)');
+          showToast('로컬 저장됨 · 시트 전송 실패', 'error');
+        });
+      }
+
+      function switchSettingsTab(tab) {
+        const isAi = tab === 'ai';
+        document.getElementById('tabAiBtn').classList.toggle('active', isAi);
+        document.getElementById('tabAiBtn').setAttribute('aria-selected', isAi ? 'true' : 'false');
+        document.getElementById('tabSheetBtn').classList.toggle('active', !isAi);
+        document.getElementById('tabSheetBtn').setAttribute('aria-selected', !isAi ? 'true' : 'false');
+        document.getElementById('settingsTabAi').classList.toggle('hidden', !isAi);
+        document.getElementById('settingsTabSheet').classList.toggle('hidden', isAi);
+      }
+
+      async function handleSheetTestAndSave() {
+        const url = document.getElementById('sheetWebhookInput').value.trim();
+        const auto = document.getElementById('sheetAutoBackupToggle').checked;
+        if (!url) {
+          showToast('Apps Script 웹 앱 URL을 입력해 주세요.', 'error');
+          return;
+        }
+        if (!isValidWebhookUrl(url)) {
+          showToast('올바른 Google Apps Script 웹 앱 URL(/exec)인지 확인해 주세요.', 'error');
+          return;
+        }
+        safeSet(STORAGE_KEYS.sheetUrl, url);
+        safeSet(STORAGE_KEYS.sheetAuto, auto ? 'true' : 'false');
+        setSheetSyncStatus('연결 확인 중…');
+        try {
+          await postSheetAction(url, { action: 'ping' });
+          const stamp = formatDisplayDateTime(new Date().toISOString());
+          setSheetSyncStatus('연결 성공 · ' + stamp);
+          showToast('구글 시트 연결 확인 완료!', 'success');
+        } catch (err) {
+          setSheetSyncStatus('연결 실패 · 웹 앱 배포 권한(모든 사용자)과 URL을 확인해 주세요.');
+          showToast('시트 연결 테스트 실패', 'error');
+        }
+      }
+
+      async function handleSheetSyncAll() {
+        const url = document.getElementById('sheetWebhookInput').value.trim() || getSheetUrl();
+        if (!url) {
+          showToast('먼저 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
+          return;
+        }
+        safeSet(STORAGE_KEYS.sheetUrl, url);
+        safeSet(STORAGE_KEYS.sheetAuto, document.getElementById('sheetAutoBackupToggle').checked ? 'true' : 'false');
+        setSheetSyncStatus('전체 기록 백업 중… (' + records.length + '건)');
+        try {
+          const data = await postSheetAction(url, { action: 'sync', records: records });
+          const stamp = formatDisplayDateTime(new Date().toISOString());
+          setSheetSyncStatus('전체 백업 완료 (' + (data.count != null ? data.count : records.length) + '건) · ' + stamp);
+          showToast('전체 기록 시트 백업 완료!', 'success');
+        } catch (err) {
+          setSheetSyncStatus('전체 백업 실패 · 네트워크 및 배포 설정을 확인해 주세요.');
+          showToast('전체 백업 실패', 'error');
+        }
+      }
+
+      async function handleSheetRestore() {
+        const url = document.getElementById('sheetWebhookInput').value.trim() || getSheetUrl();
+        if (!url) {
+          showToast('먼저 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
+          return;
+        }
+        setSheetSyncStatus('시트에서 기록 불러오는 중…');
+        try {
+          const sep = url.indexOf('?') === -1 ? '?' : '&';
+          const res = await fetch(url + sep + 'action=list');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data || !data.ok || !Array.isArray(data.records)) {
+            throw new Error('응답 형식 오류');
+          }
+          const existingIds = new Set(records.map(function (r) { return String(r.id); }));
+          let added = 0;
+          data.records.forEach(function (r) {
+            if (!r || !r.id) return;
+            const idStr = String(r.id);
+            if (existingIds.has(idStr)) return;
+            const sys = Number(r.systolic);
+            const dia = Number(r.diastolic);
+            if (!Number.isFinite(sys) || !Number.isFinite(dia) || !r.timestamp) return;
+            const item = {
+              id: idStr,
+              systolic: Math.round(sys),
+              diastolic: Math.round(dia),
+              pulse: r.pulse != null && r.pulse !== '' && Number.isFinite(Number(r.pulse)) ? Math.round(Number(r.pulse)) : null,
+              tag: String(r.tag || '기타'),
+              memo: String(r.memo || ''),
+              timestamp: String(r.timestamp),
+              source: String(r.source || 'sheet')
+            };
+            if (r.displayTime) item.displayTime = String(r.displayTime);
+            records.push(item);
+            existingIds.add(idStr);
+            added += 1;
+          });
+          saveRecords();
+          renderAll();
+          const stamp = formatDisplayDateTime(new Date().toISOString());
+          setSheetSyncStatus('복원 완료 (신규 ' + added + '건 추가, 중복 제외) · ' + stamp);
+          showToast(added ? ('시트에서 ' + added + '건을 복원했어요.') : '새로 복원할 기록이 없어요.', added ? 'success' : '');
+        } catch (err) {
+          setSheetSyncStatus('복원 실패 · URL과 웹 앱 배포 설정을 확인해 주세요.');
+          showToast('시트 복원 실패', 'error');
+        }
+      }
+
+      function handleSendLinkRequestMail() {
+        const uid = document.getElementById('linkReqUidInput').value.trim();
+        const adminEmail = document.getElementById('linkReqAdminEmailInput').value.trim();
+        if (!uid) {
+          showToast('요청할 아이디(영문·숫자 등)를 입력해 주세요.', 'error');
+          return;
+        }
+        if (!adminEmail || adminEmail.indexOf('@') === -1) {
+          showToast('관리자 이메일 주소를 입력해 주세요.', 'error');
+          return;
+        }
+        safeSet(STORAGE_KEYS.adminEmail, adminEmail);
+        const subject = '[혈압스캔 연동 요청] ' + uid;
+        const body = [
+          '안녕하세요, 혈압스캔 구글 시트 백업 연동을 요청합니다.',
+          '',
+          '• 요청 앱: 혈압스캔',
+          '• 희망 아이디: ' + uid,
+          '',
+          '전용 백업 시트와 개인 URL 발급을 부탁드립니다. 감사합니다.'
+        ].join('\n');
+        const mailto = 'mailto:' + encodeURIComponent(adminEmail) +
+          '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body);
+        window.location.href = mailto;
+      }
+
+      function handleCopyAppsScript() {
+        const done = function () { showToast('Apps Script 코드를 복사했어요.', 'success'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(done).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          const ta = document.createElement('textarea');
+          ta.value = APPS_SCRIPT_CODE;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            done();
+          } catch (e) {
+            showToast('복사에 실패했어요. README의 코드를 이용해 주세요.', 'error');
+          }
+          document.body.removeChild(ta);
+        }
+      }
+
       function openSettingsModal() {
         const currentModel = getModel();
         document.getElementById('apiKeyInput').value = getApiKey();
@@ -2075,6 +2518,10 @@
         document.getElementById('customModelInput').value = currentModel;
         document.getElementById('autoSaveToggle').checked = getAutoSave();
         syncModelPresetHighlight(currentModel);
+        document.getElementById('sheetWebhookInput').value = getSheetUrl();
+        document.getElementById('sheetAutoBackupToggle').checked = getSheetAutoBackup();
+        document.getElementById('linkReqAdminEmailInput').value = safeGet(STORAGE_KEYS.adminEmail, '');
+        refreshSheetStatusUI();
         document.getElementById('settingsModal').classList.remove('hidden');
       }
 
@@ -2187,6 +2634,7 @@
         closeEntryModal();
         renderAll();
         showToast(editId ? '기록을 수정했어요.' : '혈압 기록을 저장했어요.', 'success');
+        triggerAutoSheetBackup('upsert', { records: [payload] });
       }
 
       function openDeleteModal(id) {
@@ -2205,11 +2653,13 @@
 
       function confirmDelete() {
         if (!pendingDeleteId) return;
-        records = records.filter(function (r) { return r.id !== pendingDeleteId; });
+        const deletedId = pendingDeleteId;
+        records = records.filter(function (r) { return r.id !== deletedId; });
         saveRecords();
         closeDeleteModal();
         renderAll();
         showToast('기록을 삭제했어요.', '');
+        triggerAutoSheetBackup('delete', { id: deletedId });
       }
 
       // --- A4 Clinical Blood Pressure Log (혈압일지) ---
@@ -2621,13 +3071,15 @@
 
       function handleBulkImport() {
         if (!bulkParsedEntries.length) return;
-        const count = bulkParsedEntries.length;
-        records = bulkParsedEntries.concat(records);
+        const imported = bulkParsedEntries.slice();
+        const count = imported.length;
+        records = imported.concat(records);
         bulkParsedEntries = [];
         saveRecords();
         closeBulkModal();
         renderAll();
         showToast(count + '건의 혈압 기록을 가져왔어요.', 'success');
+        triggerAutoSheetBackup('upsert', { records: imported });
       }
 
       let isGeneratingPdf = false;
@@ -2770,6 +3222,23 @@
         document.getElementById('bannerOpenSettingsBtn').addEventListener('click', openSettingsModal);
         document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
         document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+        document.getElementById('tabAiBtn').addEventListener('click', function () { switchSettingsTab('ai'); });
+        document.getElementById('tabSheetBtn').addEventListener('click', function () { switchSettingsTab('sheet'); });
+        document.getElementById('sheetAutoBackupToggle').addEventListener('change', function () {
+          safeSet(STORAGE_KEYS.sheetAuto, this.checked ? 'true' : 'false');
+        });
+        document.getElementById('sheetTestBtn').addEventListener('click', handleSheetTestAndSave);
+        document.getElementById('sheetSyncAllBtn').addEventListener('click', handleSheetSyncAll);
+        document.getElementById('sheetRestoreBtn').addEventListener('click', handleSheetRestore);
+        document.getElementById('sheetClearUrlBtn').addEventListener('click', function () {
+          document.getElementById('sheetWebhookInput').value = '';
+          safeRemove(STORAGE_KEYS.sheetUrl);
+          safeRemove(STORAGE_KEYS.sheetLastSync);
+          refreshSheetStatusUI();
+          showToast('저장된 시트 URL을 삭제했어요.', '');
+        });
+        document.getElementById('sendLinkReqMailBtn').addEventListener('click', handleSendLinkRequestMail);
+        document.getElementById('copyAppsScriptBtn').addEventListener('click', handleCopyAppsScript);
         document.getElementById('clearApiKeyBtn').addEventListener('click', function () {
           document.getElementById('apiKeyInput').value = '';
           safeRemove(STORAGE_KEYS.apiKey);
@@ -2907,22 +3376,30 @@
         migrateModelIfNeeded(safeGet(STORAGE_KEYS.model, DEFAULT_MODEL));
         bindEvents();
         renderAll();
-        startCamera();
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {
           navigator.serviceWorker.register('./sw.js').catch(function () {});
         }
-        dismissSplash();
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+        dismissSplash(function () {
+          setTimeout(startCamera, 180);
+        });
       }
 
-      function dismissSplash() {
+      function dismissSplash(onComplete) {
         const splash = document.getElementById('appSplash');
-        if (!splash) return;
+        if (!splash) {
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const delay = reduced ? 220 : 900;
         setTimeout(function () {
           splash.classList.add('splash-hide');
           setTimeout(function () {
             if (splash.parentNode) splash.parentNode.removeChild(splash);
+            if (typeof onComplete === 'function') onComplete();
           }, 320);
         }, delay);
       }
